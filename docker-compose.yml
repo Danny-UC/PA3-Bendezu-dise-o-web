@@ -1,0 +1,70 @@
+name: universidad-xyz-microservices
+
+services:
+  estudiantes-db:
+    image: postgres:16-alpine
+    container_name: postgres_estudiantes
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${ESTUDIANTES_DB:-estudiantes_db}
+    ports:
+      - "${ESTUDIANTES_DB_PORT:-5433}:5432"
+    volumes:
+      - estudiantes_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${ESTUDIANTES_DB:-estudiantes_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    restart: unless-stopped
+
+  cursos-db:
+    image: postgres:16-alpine
+    container_name: postgres_cursos
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${CURSOS_DB:-cursos_db}
+    ports:
+      - "${CURSOS_DB_PORT:-5434}:5432"
+    volumes:
+      - cursos_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${CURSOS_DB:-cursos_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    restart: unless-stopped
+
+  estudiantes_service:
+    build:
+      context: ./estudiantes-service
+    container_name: estudiantes_service
+    environment:
+      DATABASE_URL: "postgresql+psycopg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@estudiantes-db:5432/${ESTUDIANTES_DB:-estudiantes_db}"
+    ports:
+      - "${ESTUDIANTES_PORT:-8001}:8001"
+    depends_on:
+      estudiantes-db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  cursos_service:
+    build:
+      context: ./cursos-service
+    container_name: cursos_service
+    environment:
+      DATABASE_URL: "postgresql+psycopg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@cursos-db:5432/${CURSOS_DB:-cursos_db}"
+    ports:
+      - "${CURSOS_PORT:-8002}:8002"
+    depends_on:
+      cursos-db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  estudiantes_data:
+  cursos_data:
