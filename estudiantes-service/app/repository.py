@@ -15,13 +15,25 @@ class EstudianteRepository:
     def obtener(self, estudiante_id: int) -> models.Estudiante | None:
         return self.db.get(models.Estudiante, estudiante_id)
 
-    def obtener_por_codigo(self, codigo: str) -> models.Estudiante | None:
-        stmt = select(models.Estudiante).where(models.Estudiante.codigo == codigo)
-        return self.db.scalars(stmt).first()
+    def existe_codigo(
+        self, codigo: str, excluir_id: int | None = None
+    ) -> bool:
+        stmt = select(models.Estudiante.id).where(
+            models.Estudiante.codigo == codigo
+        )
+        if excluir_id is not None:
+            stmt = stmt.where(models.Estudiante.id != excluir_id)
+        return self.db.scalar(stmt) is not None
 
-    def obtener_por_email(self, email: str) -> models.Estudiante | None:
-        stmt = select(models.Estudiante).where(models.Estudiante.email == email)
-        return self.db.scalars(stmt).first()
+    def existe_correo(
+        self, correo: str, excluir_id: int | None = None
+    ) -> bool:
+        stmt = select(models.Estudiante.id).where(
+            models.Estudiante.correo == correo
+        )
+        if excluir_id is not None:
+            stmt = stmt.where(models.Estudiante.id != excluir_id)
+        return self.db.scalar(stmt) is not None
 
     def crear(self, data: schemas.EstudianteCreate) -> models.Estudiante:
         estudiante = models.Estudiante(**data.model_dump())

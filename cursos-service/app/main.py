@@ -25,7 +25,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-app.include_router(cursos.router, prefix="/api")
+app.include_router(cursos.router)
 
 
 @app.get("/", tags=["General"])

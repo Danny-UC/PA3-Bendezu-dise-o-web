@@ -10,27 +10,36 @@ router = APIRouter(prefix="/cursos", tags=["Cursos"])
 
 def _validar_codigo_duplicado(
     repository: CursoRepository,
-    data: schemas.CursoCreate | schemas.CursoUpdate,
-    curso_id: int | None = None,
+    codigo: str | None,
+    excluir_id: int | None = None,
 ) -> None:
-    codigo = getattr(data, "codigo", None)
-    if codigo is None:
-        return
-
-    existente = repository.obtener_por_codigo(codigo)
-    if existente is not None and existente.id != curso_id:
+    if codigo is not None and repository.existe_codigo(codigo, excluir_id):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Ya existe un curso con ese código.",
         )
 
 
-@router.get("", response_model=list[schemas.CursoRead])
+@router.post(
+    "/",
+    response_model=schemas.CursoResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def crear_curso(
+    data: schemas.CursoCreate,
+    db: Session = Depends(get_db),
+):
+    repository = CursoRepository(db)
+    _validar_codigo_duplicado(repository, data.codigo)
+    return repository.crear(data)
+
+
+@router.get("/", response_model=list[schemas.CursoResponse])
 def listar_cursos(db: Session = Depends(get_db)):
     return CursoRepository(db).listar()
 
 
-@router.get("/{curso_id}", response_model=schemas.CursoRead)
+@router.get("/{curso_id}", response_model=schemas.CursoResponse)
 def obtener_curso(curso_id: int, db: Session = Depends(get_db)):
     curso = CursoRepository(db).obtener(curso_id)
     if curso is None:
@@ -41,21 +50,7 @@ def obtener_curso(curso_id: int, db: Session = Depends(get_db)):
     return curso
 
 
-@router.post(
-    "",
-    response_model=schemas.CursoRead,
-    status_code=status.HTTP_201_CREATED,
-)
-def crear_curso(
-    data: schemas.CursoCreate,
-    db: Session = Depends(get_db),
-):
-    repository = CursoRepository(db)
-    _validar_codigo_duplicado(repository, data)
-    return repository.crear(data)
-
-
-@router.put("/{curso_id}", response_model=schemas.CursoRead)
+@router.put("/{curso_id}", response_model=schemas.CursoResponse)
 def actualizar_curso(
     curso_id: int,
     data: schemas.CursoUpdate,
@@ -68,7 +63,8 @@ def actualizar_curso(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Curso no encontrado.",
         )
-    _validar_codigo_duplicado(repository, data, curso_id)
+
+    _validar_codigo_duplicado(repository, data.codigo, curso_id)
     return repository.actualizar(curso, data)
 
 

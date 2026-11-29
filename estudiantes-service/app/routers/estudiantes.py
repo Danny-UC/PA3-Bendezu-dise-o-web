@@ -10,34 +10,43 @@ router = APIRouter(prefix="/estudiantes", tags=["Estudiantes"])
 
 def _validar_duplicados(
     repository: EstudianteRepository,
-    data: schemas.EstudianteCreate | schemas.EstudianteUpdate,
-    estudiante_id: int | None = None,
+    codigo: str | None,
+    correo: str | None,
+    excluir_id: int | None = None,
 ) -> None:
-    codigo = getattr(data, "codigo", None)
-    if codigo is not None:
-        existente = repository.obtener_por_codigo(codigo)
-        if existente is not None and existente.id != estudiante_id:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="Ya existe un estudiante con ese código.",
-            )
+    if codigo is not None and repository.existe_codigo(codigo, excluir_id):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Ya existe un estudiante con ese código.",
+        )
 
-    email = getattr(data, "email", None)
-    if email is not None:
-        existente = repository.obtener_por_email(str(email))
-        if existente is not None and existente.id != estudiante_id:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="Ya existe un estudiante con ese email.",
-            )
+    if correo is not None and repository.existe_correo(correo, excluir_id):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Ya existe un estudiante con ese correo.",
+        )
 
 
-@router.get("", response_model=list[schemas.EstudianteRead])
+@router.post(
+    "/",
+    response_model=schemas.EstudianteResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def crear_estudiante(
+    data: schemas.EstudianteCreate,
+    db: Session = Depends(get_db),
+):
+    repository = EstudianteRepository(db)
+    _validar_duplicados(repository, data.codigo, str(data.correo))
+    return repository.crear(data)
+
+
+@router.get("/", response_model=list[schemas.EstudianteResponse])
 def listar_estudiantes(db: Session = Depends(get_db)):
     return EstudianteRepository(db).listar()
 
 
-@router.get("/{estudiante_id}", response_model=schemas.EstudianteRead)
+@router.get("/{estudiante_id}", response_model=schemas.EstudianteResponse)
 def obtener_estudiante(estudiante_id: int, db: Session = Depends(get_db)):
     estudiante = EstudianteRepository(db).obtener(estudiante_id)
     if estudiante is None:
@@ -48,21 +57,7 @@ def obtener_estudiante(estudiante_id: int, db: Session = Depends(get_db)):
     return estudiante
 
 
-@router.post(
-    "",
-    response_model=schemas.EstudianteRead,
-    status_code=status.HTTP_201_CREATED,
-)
-def crear_estudiante(
-    data: schemas.EstudianteCreate,
-    db: Session = Depends(get_db),
-):
-    repository = EstudianteRepository(db)
-    _validar_duplicados(repository, data)
-    return repository.crear(data)
-
-
-@router.put("/{estudiante_id}", response_model=schemas.EstudianteRead)
+@router.put("/{estudiante_id}", response_model=schemas.EstudianteResponse)
 def actualizar_estudiante(
     estudiante_id: int,
     data: schemas.EstudianteUpdate,
@@ -75,7 +70,9 @@ def actualizar_estudiante(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Estudiante no encontrado.",
         )
-    _validar_duplicados(repository, data, estudiante_id)
+
+    correo = str(data.correo) if data.correo is not None else None
+    _validar_duplicados(repository, data.codigo, correo, estudiante_id)
     return repository.actualizar(estudiante, data)
 
 

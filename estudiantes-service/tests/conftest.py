@@ -1,30 +1,63 @@
-import os
 from collections.abc import Generator
-from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import StaticPool
 
-TEST_DB_PATH = Path(__file__).resolve().parent / "test_estudiantes.db"
-os.environ["DATABASE_URL"] = f"sqlite+pysqlite:///{TEST_DB_PATH.as_posix()}"
+from app.database import Base, get_db
+from app.main import app
 
-from fastapi.testclient import TestClient  # noqa: E402
+engine = create_engine(
+    "sqlite+pysqlite://",
+    connect_args={"check_same_thread": False},
+    poolclass=StaticPool,
+)
+TestingSessionLocal = sessionmaker(
+    bind=engine,
+    autocommit=False,
+    autoflush=False,
+    expire_on_commit=False,
+)
 
-from app.database import Base, engine  # noqa: E402
-from app.main import app  # noqa: E402
+
+def override_get_db() -> Generator[Session, None, None]:
+    db = TestingSessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
 
 
-@pytest.fixture(scope="session")
-def client() -> Generator[TestClient, None, None]:
-    with TestClient(app) as test_client:
-        yield test_client
+app.dependency_overrides[get_db] = override_get_db
 
-    Base.metadata.drop_all(bind=engine)
-    engine.dispose()
-    TEST_DB_PATH.unlink(missing_ok=True)
+
+@pytest.fixture
+def client() -> TestClient:
+    # Sin context manager para no ejecutar el lifespan, que usa PostgreSQL.
+    # Las tablas se crean en el engine SQLite de pruebas.
+    return TestClient(app)
+
+
+@pytest.fixture
+def db_session() -> Generator[Session, None, None]:
+    db = TestingSessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
 
 
 @pytest.fixture(autouse=True)
-def limpiar_base() -> Generator[None, None, None]:
+def preparar_base() -> Generator[None, None, None]:
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
     yield
+
+
+@pytest.fixture(scope="session", autouse=True)
+def limpiar_entorno() -> Generator[None, None, None]:
+    yield
+    app.dependency_overrides.clear()
+    engine.dispose()

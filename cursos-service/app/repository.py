@@ -15,9 +15,13 @@ class CursoRepository:
     def obtener(self, curso_id: int) -> models.Curso | None:
         return self.db.get(models.Curso, curso_id)
 
-    def obtener_por_codigo(self, codigo: str) -> models.Curso | None:
-        stmt = select(models.Curso).where(models.Curso.codigo == codigo)
-        return self.db.scalars(stmt).first()
+    def existe_codigo(
+        self, codigo: str, excluir_id: int | None = None
+    ) -> bool:
+        stmt = select(models.Curso.id).where(models.Curso.codigo == codigo)
+        if excluir_id is not None:
+            stmt = stmt.where(models.Curso.id != excluir_id)
+        return self.db.scalar(stmt) is not None
 
     def crear(self, data: schemas.CursoCreate) -> models.Curso:
         curso = models.Curso(**data.model_dump())
