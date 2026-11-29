@@ -203,9 +203,6 @@ permite desplegar, escalar o reemplazar cada servicio de forma independiente.
 | `correo`    | `String(150)`   | `NOT NULL`, `UNIQUE`, indexado, `EmailStr`    |
 | `carrera`   | `String(100)`   | `NOT NULL`, mínimo 3 caracteres en el esquema |
 
-El modelo no incluye campos adicionales como `created_at`; se respetan los
-campos exactos solicitados.
-
 ### 5.2 Tabla `cursos`
 
 | Campo      | Tipo SQLAlchemy | Restricciones                                 |
@@ -217,8 +214,7 @@ campos exactos solicitados.
 | `docente`  | `String(120)`   | `NOT NULL`, mínimo 3 caracteres en el esquema |
 
 La validación de `creditos` entre 1 y 10 se realiza en Pydantic. La columna se
-define como `Integer` para mantener el modelo simple y alineado con los campos
-solicitados.
+define como `Integer` para mantener el modelo simple.
 
 ### 5.3 Restricciones y validaciones
 
@@ -229,7 +225,7 @@ solicitados.
   inválidos y los créditos fuera de rango producen `422 Unprocessable Entity`.
 - Las tablas se crean al iniciar cada servicio mediante
   `Base.metadata.create_all(bind=engine)` dentro del `lifespan` de FastAPI.
-- No se usa Alembic en esta entrega. Si se modifica el modelo, hay que recrear
+- No se usa Alembic. Si se modifica el modelo, hay que recrear
   los volúmenes de PostgreSQL (`docker compose down -v`), porque
   `create_all` no altera tablas existentes.
 
@@ -564,71 +560,7 @@ engine = create_engine(
 
 ---
 
-## 9. Flujo de trabajo con Git y GitHub
-
-### 9.1 Ramas
-
-Se recomienda trabajar con una rama por funcionalidad:
-
-```bash
-git checkout -b feature/pa3-microservicios
-```
-
-La rama `main` se reserva para versiones estables. Los cambios se integran
-mediante pull request.
-
-### 9.2 Commits convencionales
-
-Ejemplos:
-
-```bash
-git add estudiantes-service cursos-service
-git commit -m "feat: implementar CRUD de estudiantes y cursos"
-
-git add estudiantes-service/tests cursos-service/tests
-git commit -m "test: cubrir CRUD, duplicados y validaciones"
-
-git add README.md
-git commit -m "docs: agregar informe tecnico del PA3"
-```
-
-Prefijos sugeridos: `feat`, `fix`, `test`, `docs`, `refactor`, `chore`.
-
-### 9.3 Publicación y pull request
-
-```bash
-git push -u origin feature/pa3-microservicios
-```
-
-En GitHub:
-
-1. Abrir un pull request desde `feature/pa3-microservicios` hacia `main`.
-2. Revisar el diff y los checks.
-3. Verificar que no se suban `.env`, bases SQLite ni entornos virtuales.
-4. Aprobar y hacer merge.
-5. Eliminar la rama remota si ya no se usa.
-
-### 9.4 Archivos que no se versionan
-
-`.gitignore` excluye, entre otros:
-
-- `.env` y variantes locales.
-- `.venv/`, `venv/`, `env/`.
-- `__pycache__/`, `.pytest_cache/`, `.coverage`, `htmlcov/`.
-- Archivos SQLite de pruebas (`*.db`, `*.sqlite`, `*.sqlite3`).
-- Configuraciones locales de IDE y sistema operativo.
-
-`.env.example` sí se versiona como plantilla.
-
-### 9.5 Integración continua (opcional)
-
-Como ampliación, se puede agregar un workflow de GitHub Actions que ejecute
-`pytest -v` en cada servicio. Las pruebas usan SQLite en memoria, por lo que no
-necesitan un servicio PostgreSQL para el pipeline.
-
----
-
-## 10. Decisiones de diseño y limitaciones
+## 9. Decisiones de diseño y limitaciones
 
 - **Desacoplamiento real**: cada servicio tiene su propio modelo, repositorio,
   esquema y base de datos; no comparten código de dominio.
@@ -647,7 +579,7 @@ necesitan un servicio PostgreSQL para el pipeline.
 
 ---
 
-## 11. Resultados de validación
+## 10. Resultados de validación
 
 La implementación se validó con:
 
