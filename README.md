@@ -1,5 +1,7 @@
 # Universidad Tecnológica XYZ — Informe técnico PA3
 
+# Bendezu Vizarreta Danny Fernando
+
 ## Microservicios de Estudiantes y Cursos
 
 Proyecto del **PA3 de Desarrollo de Aplicaciones Web**. La solución implementa
@@ -75,12 +77,12 @@ flowchart LR
 
 ### 2.3 Puertos y componentes
 
-| Componente | Contenedor | Puerto host | Puerto interno | Base de datos |
-|---|---|---|---|---|
-| Estudiantes Service | `estudiantes_service` | `8001` | `8001` | `estudiantes_db` |
-| Cursos Service | `cursos_service` | `8002` | `8002` | `cursos_db` |
-| PostgreSQL estudiantes | `postgres_estudiantes` | `5433` | `5432` | `estudiantes_db` |
-| PostgreSQL cursos | `postgres_cursos` | `5434` | `5432` | `cursos_db` |
+| Componente             | Contenedor             | Puerto host | Puerto interno | Base de datos    |
+| ---------------------- | ---------------------- | ----------- | -------------- | ---------------- |
+| Estudiantes Service    | `estudiantes_service`  | `8001`      | `8001`         | `estudiantes_db` |
+| Cursos Service         | `cursos_service`       | `8002`      | `8002`         | `cursos_db`      |
+| PostgreSQL estudiantes | `postgres_estudiantes` | `5433`      | `5432`         | `estudiantes_db` |
+| PostgreSQL cursos      | `postgres_cursos`      | `5434`      | `5432`         | `cursos_db`      |
 
 `docker-compose.yml` define:
 
@@ -107,20 +109,20 @@ permite desplegar, escalar o reemplazar cada servicio de forma independiente.
 
 ## 3. Tecnologías utilizadas
 
-| Tecnología | Uso |
-|---|---|
-| Python 3.13 | Lenguaje de ambos servicios |
-| FastAPI | API REST, validación y OpenAPI |
-| Uvicorn | Servidor ASGI |
-| SQLAlchemy 2.0 | ORM y definición de modelos |
-| psycopg 3 | Driver PostgreSQL |
-| Pydantic v2 | Esquemas, validación y serialización |
-| pydantic-settings | Configuración por variables de entorno |
-| PostgreSQL 16 | Persistencia |
-| Docker / Docker Compose | Contenedores y orquestación |
-| pytest | Pruebas automatizadas |
-| httpx | Cliente HTTP usado por `TestClient` |
-| SQLite | Base en memoria para pruebas aisladas |
+| Tecnología              | Uso                                    |
+| ----------------------- | -------------------------------------- |
+| Python 3.13             | Lenguaje de ambos servicios            |
+| FastAPI                 | API REST, validación y OpenAPI         |
+| Uvicorn                 | Servidor ASGI                          |
+| SQLAlchemy 2.0          | ORM y definición de modelos            |
+| psycopg 3               | Driver PostgreSQL                      |
+| Pydantic v2             | Esquemas, validación y serialización   |
+| pydantic-settings       | Configuración por variables de entorno |
+| PostgreSQL 16           | Persistencia                           |
+| Docker / Docker Compose | Contenedores y orquestación            |
+| pytest                  | Pruebas automatizadas                  |
+| httpx                   | Cliente HTTP usado por `TestClient`    |
+| SQLite                  | Base en memoria para pruebas aisladas  |
 
 ---
 
@@ -176,15 +178,15 @@ permite desplegar, escalar o reemplazar cada servicio de forma independiente.
 
 ### Capas de cada microservicio
 
-| Archivo | Responsabilidad |
-|---|---|
-| `config.py` | Configuración y lectura de `DATABASE_URL` |
-| `database.py` | Engine, sesión, `Base` y dependencia `get_db` |
-| `models.py` | Modelo SQLAlchemy y tabla |
-| `schemas.py` | Contratos Pydantic de entrada y salida |
-| `repository.py` | Acceso a datos y reglas de duplicidad |
-| `routers/` | Endpoints REST y traducción a códigos HTTP |
-| `main.py` | Aplicación FastAPI, `lifespan` y `/health` |
+| Archivo         | Responsabilidad                               |
+| --------------- | --------------------------------------------- |
+| `config.py`     | Configuración y lectura de `DATABASE_URL`     |
+| `database.py`   | Engine, sesión, `Base` y dependencia `get_db` |
+| `models.py`     | Modelo SQLAlchemy y tabla                     |
+| `schemas.py`    | Contratos Pydantic de entrada y salida        |
+| `repository.py` | Acceso a datos y reglas de duplicidad         |
+| `routers/`      | Endpoints REST y traducción a códigos HTTP    |
+| `main.py`       | Aplicación FastAPI, `lifespan` y `/health`    |
 
 ---
 
@@ -192,27 +194,27 @@ permite desplegar, escalar o reemplazar cada servicio de forma independiente.
 
 ### 5.1 Tabla `estudiantes`
 
-| Campo | Tipo SQLAlchemy | Restricciones |
-|---|---|---|
-| `id` | `Integer` | PK, autoincremental |
-| `codigo` | `String(20)` | `NOT NULL`, `UNIQUE`, indexado |
-| `nombres` | `String(100)` | `NOT NULL`, mínimo 2 caracteres en el esquema |
-| `apellidos` | `String(100)` | `NOT NULL`, mínimo 2 caracteres en el esquema |
-| `correo` | `String(150)` | `NOT NULL`, `UNIQUE`, indexado, `EmailStr` |
-| `carrera` | `String(100)` | `NOT NULL`, mínimo 3 caracteres en el esquema |
+| Campo       | Tipo SQLAlchemy | Restricciones                                 |
+| ----------- | --------------- | --------------------------------------------- |
+| `id`        | `Integer`       | PK, autoincremental                           |
+| `codigo`    | `String(20)`    | `NOT NULL`, `UNIQUE`, indexado                |
+| `nombres`   | `String(100)`   | `NOT NULL`, mínimo 2 caracteres en el esquema |
+| `apellidos` | `String(100)`   | `NOT NULL`, mínimo 2 caracteres en el esquema |
+| `correo`    | `String(150)`   | `NOT NULL`, `UNIQUE`, indexado, `EmailStr`    |
+| `carrera`   | `String(100)`   | `NOT NULL`, mínimo 3 caracteres en el esquema |
 
 El modelo no incluye campos adicionales como `created_at`; se respetan los
 campos exactos solicitados.
 
 ### 5.2 Tabla `cursos`
 
-| Campo | Tipo SQLAlchemy | Restricciones |
-|---|---|---|
-| `id` | `Integer` | PK, autoincremental |
-| `codigo` | `String(20)` | `NOT NULL`, `UNIQUE`, indexado |
-| `nombre` | `String(120)` | `NOT NULL`, mínimo 3 caracteres en el esquema |
-| `creditos` | `Integer` | `NOT NULL`, validado entre 1 y 10 |
-| `docente` | `String(120)` | `NOT NULL`, mínimo 3 caracteres en el esquema |
+| Campo      | Tipo SQLAlchemy | Restricciones                                 |
+| ---------- | --------------- | --------------------------------------------- |
+| `id`       | `Integer`       | PK, autoincremental                           |
+| `codigo`   | `String(20)`    | `NOT NULL`, `UNIQUE`, indexado                |
+| `nombre`   | `String(120)`   | `NOT NULL`, mínimo 3 caracteres en el esquema |
+| `creditos` | `Integer`       | `NOT NULL`, validado entre 1 y 10             |
+| `docente`  | `String(120)`   | `NOT NULL`, mínimo 3 caracteres en el esquema |
 
 La validación de `creditos` entre 1 y 10 se realiza en Pydantic. La columna se
 define como `Integer` para mantener el modelo simple y alineado con los campos
@@ -246,31 +248,31 @@ solicitados.
 
 ### 6.2 Endpoints de Estudiantes
 
-| Método | Ruta | Descripción | Respuestas |
-|---|---|---|---|
-| `POST` | `/estudiantes/` | Crea un estudiante | `201`; `409` si código o correo existen; `422` |
-| `GET` | `/estudiantes/` | Lista todos los estudiantes | `200` |
-| `GET` | `/estudiantes/{id}` | Obtiene un estudiante | `200`; `404` |
-| `PUT` | `/estudiantes/{id}` | Actualiza parcialmente | `200`; `404`; `409`; `422` |
-| `DELETE` | `/estudiantes/{id}` | Elimina un estudiante | `204`; `404` |
+| Método   | Ruta                | Descripción                 | Respuestas                                     |
+| -------- | ------------------- | --------------------------- | ---------------------------------------------- |
+| `POST`   | `/estudiantes/`     | Crea un estudiante          | `201`; `409` si código o correo existen; `422` |
+| `GET`    | `/estudiantes/`     | Lista todos los estudiantes | `200`                                          |
+| `GET`    | `/estudiantes/{id}` | Obtiene un estudiante       | `200`; `404`                                   |
+| `PUT`    | `/estudiantes/{id}` | Actualiza parcialmente      | `200`; `404`; `409`; `422`                     |
+| `DELETE` | `/estudiantes/{id}` | Elimina un estudiante       | `204`; `404`                                   |
 
 ### 6.3 Endpoints de Cursos
 
-| Método | Ruta | Descripción | Respuestas |
-|---|---|---|---|
-| `POST` | `/cursos/` | Crea un curso | `201`; `409` si el código existe; `422` |
-| `GET` | `/cursos/` | Lista todos los cursos | `200` |
-| `GET` | `/cursos/{id}` | Obtiene un curso | `200`; `404` |
-| `PUT` | `/cursos/{id}` | Actualiza parcialmente | `200`; `404`; `409`; `422` |
-| `DELETE` | `/cursos/{id}` | Elimina un curso | `204`; `404` |
+| Método   | Ruta           | Descripción            | Respuestas                              |
+| -------- | -------------- | ---------------------- | --------------------------------------- |
+| `POST`   | `/cursos/`     | Crea un curso          | `201`; `409` si el código existe; `422` |
+| `GET`    | `/cursos/`     | Lista todos los cursos | `200`                                   |
+| `GET`    | `/cursos/{id}` | Obtiene un curso       | `200`; `404`                            |
+| `PUT`    | `/cursos/{id}` | Actualiza parcialmente | `200`; `404`; `409`; `422`              |
+| `DELETE` | `/cursos/{id}` | Elimina un curso       | `204`; `404`                            |
 
 ### 6.4 Endpoints generales
 
-| Método | Ruta | Descripción | Respuesta |
-|---|---|---|---|
-| `GET` | `/health` | Estado del servicio | `200` |
-| `GET` | `/` | Información del servicio | `200` |
-| `GET` | `/docs` | Swagger UI | `200` |
+| Método | Ruta      | Descripción              | Respuesta |
+| ------ | --------- | ------------------------ | --------- |
+| `GET`  | `/health` | Estado del servicio      | `200`     |
+| `GET`  | `/`       | Información del servicio | `200`     |
+| `GET`  | `/docs`   | Swagger UI               | `200`     |
 
 ### 6.5 Ejemplos JSON
 
@@ -425,7 +427,6 @@ posterior a `/estudiantes/1` devuelve `404 Not Found`.
    en estado `healthy`.
 
 4. Abrir Swagger:
-
    - Estudiantes: <http://localhost:8001/docs>
    - Cursos: <http://localhost:8002/docs>
 
@@ -541,25 +542,25 @@ engine = create_engine(
 
 ### 8.4 Matriz de casos cubiertos
 
-| Caso | Resultado esperado |
-|---|---|
-| `POST` válido | `201` y recurso creado |
-| `POST` con código duplicado | `409` |
-| `POST` con correo duplicado (estudiantes) | `409` |
-| `POST` con correo inválido | `422` |
-| `POST` con texto demasiado corto | `422` |
-| `POST` con `creditos` 0 u 11 | `422` |
-| `POST` con campo obligatorio faltante | `422` |
-| `GET` listado | `200` y lista |
-| `GET` detalle existente | `200` |
-| `GET` detalle inexistente | `404` |
-| `PUT` válido | `200` y datos actualizados |
-| `PUT` con código/correo de otro registro | `409` |
-| `PUT` sobre ID inexistente | `404` |
-| `DELETE` existente | `204` sin cuerpo |
-| `DELETE` inexistente | `404` |
-| `GET` después de eliminar | `404` |
-| Repositorio: duplicados | `True/False` correctos |
+| Caso                                      | Resultado esperado         |
+| ----------------------------------------- | -------------------------- |
+| `POST` válido                             | `201` y recurso creado     |
+| `POST` con código duplicado               | `409`                      |
+| `POST` con correo duplicado (estudiantes) | `409`                      |
+| `POST` con correo inválido                | `422`                      |
+| `POST` con texto demasiado corto          | `422`                      |
+| `POST` con `creditos` 0 u 11              | `422`                      |
+| `POST` con campo obligatorio faltante     | `422`                      |
+| `GET` listado                             | `200` y lista              |
+| `GET` detalle existente                   | `200`                      |
+| `GET` detalle inexistente                 | `404`                      |
+| `PUT` válido                              | `200` y datos actualizados |
+| `PUT` con código/correo de otro registro  | `409`                      |
+| `PUT` sobre ID inexistente                | `404`                      |
+| `DELETE` existente                        | `204` sin cuerpo           |
+| `DELETE` inexistente                      | `404`                      |
+| `GET` después de eliminar                 | `404`                      |
+| Repositorio: duplicados                   | `True/False` correctos     |
 
 ---
 
